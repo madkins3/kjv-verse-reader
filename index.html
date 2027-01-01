@@ -38,6 +38,7 @@
     /* Everything lives in .app so the Landscape button can rotate the
        whole reader 90° inside a portrait viewport (see data-orient). */
     .app {
+      position: relative; /* containing block for the dropdown menus */
       min-height: 100vh;
       min-height: 100dvh;
       display: flex;
@@ -80,7 +81,7 @@
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
-    select, button {
+    button {
       font: inherit;
       color: var(--body);
       background: #1a1a1a;
@@ -91,21 +92,128 @@
       max-width: 100%;
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
     }
-    button { cursor: pointer; }
-    select:focus, button:focus-visible {
+    button:focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
-    #versionSelect { flex: 1 1 11rem; min-width: 0; }
-    #bookSelect { flex: 1 1 9rem; min-width: 0; }
-    #chapterSelect, #verseSelect { flex: 0 1 4.5rem; min-width: 3.5rem; }
-    #fontFamilySelect { flex: 1 1 9rem; min-width: 0; }
-    #fontFamilySelect option[value="system"] { font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    #fontFamilySelect option[value="serif"] { font-family: Georgia, "Times New Roman", Times, serif; }
-    #fontFamilySelect option[value="palatino"] { font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif; }
-    #fontFamilySelect option[value="mono"] { font-family: "Courier New", Courier, monospace; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+    /* In-page dropdown menus. Native <select> pickers are drawn by iOS
+       outside the page, so they stayed in portrait while the reader was
+       rotated; these menus live inside .app and turn with it. */
+    .version-label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.4rem 0.55rem;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #111;
+      color: var(--header);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      text-align: left;
+      min-width: 0;
+    }
+    .menu-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .menu-btn .caret { flex: 0 0 auto; color: #9a9a9a; font-size: 0.8em; }
+    .menu-btn[aria-expanded="true"] { border-color: var(--focus); }
+    #bookBtn { flex: 1 1 9rem; max-width: 11.5rem; }
+    #chapterBtn, #verseBtn { flex: 0 1 4.25rem; min-width: 3.6rem; }
+    #fontBtn { flex: 1 1 9rem; max-width: 12rem; }
+    .menu-panel {
+      position: absolute;
+      z-index: 200;
+      background: #161616;
+      border: 1px solid #4a4a4a;
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 0.35rem;
+      scrollbar-width: thin;
+    }
+    .menu-panel[hidden] { display: none; }
+    .menu-header {
+      position: sticky;
+      top: -0.35rem;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      height: 2.2rem;
+      background: #161616;
+      color: #bdbdbd;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0 0.6rem;
+      border-bottom: 1px solid #2c2c2c;
+      margin-bottom: 0.3rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-group {
+      position: sticky;
+      top: 1.85rem; /* just under the sticky header */
+      background: #161616;
+      color: #8f8f8f;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 0.6rem 0.6rem 0.25rem;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 2.75rem; /* ~44px rows */
+      padding: 0.5rem 0.6rem;
+      background: transparent;
+      border: 0;
+      border-radius: 7px;
+      text-align: left;
+      touch-action: manipulation;
+    }
+    .menu-item:hover { background: #262626; }
+    .menu-item:focus-visible {
+      background: #262626;
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+    .menu-item[aria-selected="true"] {
+      background: #243447;
+      font-weight: 600;
+    }
+    .menu-item .check { flex: 0 0 auto; color: var(--focus); }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.25rem;
+    }
+    .menu-grid .menu-item {
+      justify-content: center;
+      padding: 0.5rem 0.15rem;
+      font-variant-numeric: tabular-nums;
+    }
     .btn-ghost { background: #111; }
     .toolbar-reveal {
       display: none;
@@ -238,6 +346,18 @@
       color: #555;
       font-size: 0.82em;
     }
+    /* Wide screens: keep the whole toolbar on one row (the flex
+       clusters otherwise shrink-wrap and wrap internally despite
+       free space in the middle). */
+    @media (min-width: 1150px) {
+      .top-bar, .nav-cluster, .nav-row, .typo-tools { flex-wrap: nowrap; }
+      .nav-cluster { flex: 0 1 auto; }
+      .typo-tools { flex: 0 1 auto; }
+      .top-bar button { white-space: nowrap; }
+      #bookBtn { flex: 0 0 10.5rem; }
+      #chapterBtn, #verseBtn { flex: 0 0 4rem; }
+      #fontBtn { flex: 0 0 11rem; }
+    }
     @media (max-width: 480px) {
       .top-bar { gap: 0.5rem; }
       .nav-cluster, .typo-tools { flex: 1 1 100%; margin-left: 0; }
@@ -279,18 +399,20 @@
     body.landscape-layout .nav-cluster { flex: 0 0 auto; flex-wrap: nowrap; min-width: 0; }
     body.landscape-layout .nav-row { flex: 0 0 auto; flex-wrap: nowrap; min-width: 0; }
     body.landscape-layout .typo-tools { flex: 0 0 auto; flex-wrap: nowrap; margin-left: 0; min-width: 0; }
-    /* Only one version exists, so its picker steps aside in landscape
-       to give the verse dropdown room. */
-    body.landscape-layout #versionSelect { display: none; }
-    body.landscape-layout select, body.landscape-layout button {
+    /* Only one version exists, so its label steps aside in landscape
+       to give the verse menu room. */
+    body.landscape-layout #versionLabel { display: none; }
+    body.landscape-layout button {
       min-height: 2.5rem;
       padding: 0.25rem 0.4rem;
       font-size: 0.88rem;
     }
     body.landscape-layout .top-bar button { flex: 0 0 auto; white-space: nowrap; }
-    body.landscape-layout #bookSelect { flex: 0 1 6rem; width: 6rem; min-width: 4.5rem; }
-    body.landscape-layout #chapterSelect, body.landscape-layout #verseSelect { flex: 0 1 3.2rem; width: 3.2rem; min-width: 2.9rem; }
-    body.landscape-layout #fontFamilySelect { flex: 0 1 6rem; width: 6rem; min-width: 4.5rem; }
+    body.landscape-layout #bookBtn { flex: 0 0 auto; width: 8rem; }
+    body.landscape-layout #chapterBtn, body.landscape-layout #verseBtn { flex: 0 0 auto; width: 3.8rem; }
+    body.landscape-layout #fontBtn { flex: 0 0 auto; width: 7.5rem; }
+    /* Menu rows stay comfortably tappable even in the compact layout. */
+    body.landscape-layout .menu-item { min-height: 2.75rem; font-size: 1rem; }
     body.landscape-layout main.reader {
       max-width: 70rem;
       gap: 0.4rem;
@@ -357,26 +479,22 @@
       <button type="button" class="btn-ghost toolbar-hide-btn" id="toolbarHideBtn" aria-expanded="true" aria-controls="topBar">Hide toolbar</button>
       <button type="button" class="btn-ghost" id="orientToggle" aria-label="Switch to landscape layout">⟳ Landscape</button>
       <div class="nav-row" id="navRow" aria-label="Bible navigation">
-        <label class="sr-only" for="versionSelect">Bible version</label>
-        <select id="versionSelect" aria-label="Bible version">
-          <option value="kjv">King James Version (KJV)</option>
-        </select>
-        <label class="sr-only" for="bookSelect">Book</label>
-        <select id="bookSelect" aria-label="Book"></select>
-        <label class="sr-only" for="chapterSelect">Chapter</label>
-        <select id="chapterSelect" aria-label="Chapter"></select>
-        <label class="sr-only" for="verseSelect">Verse</label>
-        <select id="verseSelect" aria-label="Verse"></select>
+        <span class="version-label" id="versionLabel" title="King James Version">KJV</span>
+        <button type="button" class="menu-btn" id="bookBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="menuPanel" aria-label="Book">
+          <span class="menu-btn-label" id="bookBtnLabel"></span><span class="caret" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-btn" id="chapterBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="menuPanel" aria-label="Chapter">
+          <span class="menu-btn-label" id="chapterBtnLabel"></span><span class="caret" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-btn" id="verseBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="menuPanel" aria-label="Verse">
+          <span class="menu-btn-label" id="verseBtnLabel"></span><span class="caret" aria-hidden="true">▾</span>
+        </button>
       </div>
     </div>
     <div class="typo-tools" aria-label="Typography and copy">
-      <label class="sr-only" for="fontFamilySelect">Font</label>
-      <select id="fontFamilySelect" aria-label="Reading font">
-        <option value="system">System / Sans</option>
-        <option value="serif">Serif (Georgia)</option>
-        <option value="palatino">Serif (Palatino)</option>
-        <option value="mono">Monospace</option>
-      </select>
+      <button type="button" class="menu-btn" id="fontBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="menuPanel" aria-label="Reading font">
+        <span class="menu-btn-label" id="fontBtnLabel"></span><span class="caret" aria-hidden="true">▾</span>
+      </button>
       <button type="button" id="fontSmaller" aria-label="Decrease font size">A−</button>
       <button type="button" id="fontLarger" aria-label="Increase font size">A+</button>
       <button type="button" id="copyVerse" aria-label="Copy current verse">Copy verse</button>
@@ -395,6 +513,11 @@
 
   <p class="reader-footer" id="readerFooter"></p>
   <p class="swipe-hint">Swipe left for the next verse, right for the previous — or tap ← →</p>
+
+  <!-- One shared dropdown panel, re-filled per menu. It sits inside
+       .app (outside the scrolling toolbar) so it rotates with the page
+       and is never clipped by the toolbar's overflow. -->
+  <div class="menu-panel" id="menuPanel" role="listbox" aria-label="Menu" hidden></div>
 
   <div class="live-region" id="ariaLive" aria-live="polite" aria-atomic="true"></div>
  </div>
@@ -418,6 +541,13 @@
     palatino: 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif',
     mono: '"Courier New", Courier, monospace'
   };
+
+  var FONT_OPTIONS = [
+    { value: 'system', label: 'System / Sans' },
+    { value: 'serif', label: 'Serif (Georgia)' },
+    { value: 'palatino', label: 'Serif (Palatino)' },
+    { value: 'mono', label: 'Monospace' }
+  ];
 
   var BOOK_ABBREV = {
     'Genesis': 'Gen', 'Exodus': 'Exod', 'Leviticus': 'Lev', 'Numbers': 'Num', 'Deuteronomy': 'Deut',
@@ -483,16 +613,25 @@
     return ch ? Object.keys(ch).length : 0;
   }
 
-  var bookSelect = document.getElementById('bookSelect');
-  var chapterSelect = document.getElementById('chapterSelect');
-  var verseSelect = document.getElementById('verseSelect');
+  var appEl = document.getElementById('app');
+  var bookBtn = document.getElementById('bookBtn');
+  var chapterBtn = document.getElementById('chapterBtn');
+  var verseBtn = document.getElementById('verseBtn');
+  var fontBtn = document.getElementById('fontBtn');
+  var bookBtnLabel = document.getElementById('bookBtnLabel');
+  var chapterBtnLabel = document.getElementById('chapterBtnLabel');
+  var verseBtnLabel = document.getElementById('verseBtnLabel');
+  var fontBtnLabel = document.getElementById('fontBtnLabel');
+  var menuPanel = document.getElementById('menuPanel');
+  /* Current reading position and font (formerly the <select> values). */
+  var current = { book: DEFAULT_BOOK, chapter: DEFAULT_CHAPTER, verse: DEFAULT_VERSE };
+  var fontFamilyState = 'system';
   var refHeader = document.getElementById('refHeader');
   var readerContent = document.getElementById('readerContent');
   var readerMain = document.getElementById('readerMain');
   var readerPanel = document.getElementById('readerPanel');
   var prevBtn = document.getElementById('prevBtn');
   var nextBtn = document.getElementById('nextBtn');
-  var fontFamilySelect = document.getElementById('fontFamilySelect');
   var fontSmaller = document.getElementById('fontSmaller');
   var fontLarger = document.getElementById('fontLarger');
   var copyVerse = document.getElementById('copyVerse');
@@ -518,42 +657,34 @@
     } catch (e) { /* storage unavailable (e.g. private mode): reading still works */ }
   }
 
-  function populateBooks() {
-    bookSelect.textContent = '';
-    var ogOT = document.createElement('optgroup');
-    ogOT.label = 'Old Testament';
-    var ogNT = document.createElement('optgroup');
-    ogNT.label = 'New Testament';
-    BOOKS.forEach(function (name, idx) {
-      var opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      (idx < OT_COUNT ? ogOT : ogNT).appendChild(opt);
-    });
-    bookSelect.appendChild(ogOT);
-    bookSelect.appendChild(ogNT);
+  function fontOptionLabel(value) {
+    for (var i = 0; i < FONT_OPTIONS.length; i++) {
+      if (FONT_OPTIONS[i].value === value) return FONT_OPTIONS[i].label;
+    }
+    return FONT_OPTIONS[0].label;
   }
 
-  function fillChapters(book) {
-    chapterSelect.textContent = '';
-    var n = chapterCount(book);
-    for (var i = 1; i <= n; i++) {
-      var opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = String(i);
-      chapterSelect.appendChild(opt);
-    }
+  /* Keep the four menu buttons showing the current values. */
+  function updateMenuLabels() {
+    bookBtnLabel.textContent = current.book;
+    bookBtn.setAttribute('aria-label', 'Book: ' + current.book + '. Choose book');
+    chapterBtnLabel.textContent = String(current.chapter);
+    chapterBtn.setAttribute('aria-label',
+      'Chapter: ' + current.chapter + ' of ' + chapterCount(current.book) + '. Choose chapter');
+    verseBtnLabel.textContent = String(current.verse);
+    verseBtn.setAttribute('aria-label',
+      'Verse: ' + current.verse + ' of ' +
+      verseCount(current.book, current.chapter) + '. Choose verse');
+    fontBtnLabel.textContent = fontOptionLabel(fontFamilyState);
+    fontBtn.setAttribute('aria-label',
+      'Reading font: ' + fontOptionLabel(fontFamilyState) + '. Choose font');
   }
 
-  function fillVerses(book, c) {
-    verseSelect.textContent = '';
-    var n = verseCount(book, c);
-    for (var i = 1; i <= n; i++) {
-      var opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = String(i);
-      verseSelect.appendChild(opt);
-    }
+  function setPosition(book, c, v) {
+    current.book = book;
+    current.chapter = c;
+    current.verse = v;
+    updateMenuLabels();
   }
 
   function abbrevFor(book) {
@@ -587,12 +718,11 @@
   }
 
   function applyTypography() {
-    var famKey = fontFamilySelect.value;
-    var stack = FONT_STACKS[famKey] || FONT_STACKS.system;
+    var stack = FONT_STACKS[fontFamilyState] || FONT_STACKS.system;
     readerContent.style.fontFamily = stack;
     refHeader.style.fontFamily = stack;
     readerFooter.style.fontFamily = stack;
-    fontFamilySelect.style.fontFamily = stack;
+    fontBtnLabel.style.fontFamily = stack;
     var px = parseInt(loadLS('fontSize', DEFAULT_FONT_PX), 10);
     if (isNaN(px)) px = DEFAULT_FONT_PX;
     px = Math.min(FONT_MAX, Math.max(FONT_MIN, px));
@@ -614,6 +744,7 @@
   }
 
   function setToolbarHidden(hidden) {
+    if (hidden) closeMenu();
     topBar.classList.toggle('is-hidden', hidden);
     toolbarHideBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     toolbarReveal.classList.toggle('is-visible', hidden);
@@ -656,6 +787,7 @@
   };
 
   function applyOrientation() {
+    closeMenu(); /* an open menu's anchor moves when the page turns */
     document.body.setAttribute('data-orient', orient);
     document.body.classList.toggle('landscape-layout',
       orient !== 'portrait' || landscapeMQ.matches);
@@ -686,6 +818,365 @@
     landscapeMQ.addListener(applyOrientation);
   }
 
+  /* ---- In-page dropdown menus (Book / Chapter / Verse / Font) ----
+     One shared panel inside .app, so it rotates with the page in both
+     forced-landscape directions — unlike native <select> pickers, which
+     iOS draws in portrait no matter how the page is turned. The panel
+     is positioned in .app's local (unrotated) coordinates, computed
+     from the button's screen rect, and clamped/flipped to stay inside
+     the visible part of the rotated frame. */
+  var MENU_BUTTONS = { book: bookBtn, chapter: chapterBtn, verse: verseBtn, font: fontBtn };
+  var openMenuName = null;
+  var menuOpenedAt = 0;
+  var suppressMenuClickUntil = 0;
+
+  function closeMenu() {
+    if (!openMenuName) return;
+    openMenuName = null;
+    menuPanel.hidden = true;
+    menuPanel.textContent = '';
+    Object.keys(MENU_BUTTONS).forEach(function (name) {
+      MENU_BUTTONS[name].setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  /* Screen point -> .app local point. In forced landscape the app is
+     rotated ±90°, so local axes run along the screen's other axis:
+       cw  (rotate(90deg)):  local x = screen y, local y = width − screen x
+       ccw (rotate(-90deg)): local x = height − screen y, local y = screen x
+     (screen coords taken relative to .app's bounding rect). */
+  function clientToLocal(x, y) {
+    var r = appEl.getBoundingClientRect();
+    var sx = x - r.left;
+    var sy = y - r.top;
+    if (orient === 'landscape-cw') return { x: sy, y: r.width - sx };
+    if (orient === 'landscape-ccw') return { x: r.height - sy, y: sx };
+    return { x: sx, y: sy };
+  }
+
+  function localRectOf(el) {
+    var r = el.getBoundingClientRect();
+    var pts = [
+      clientToLocal(r.left, r.top), clientToLocal(r.right, r.top),
+      clientToLocal(r.left, r.bottom), clientToLocal(r.right, r.bottom)
+    ];
+    var xs = pts.map(function (p) { return p.x; });
+    var ys = pts.map(function (p) { return p.y; });
+    return {
+      left: Math.min.apply(null, xs), right: Math.max.apply(null, xs),
+      top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys)
+    };
+  }
+
+  /* The part of .app currently on screen, in local coordinates (in
+     portrait the page may be scrolled, so this is a window into .app). */
+  function visibleLocalRect() {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var pts = [
+      clientToLocal(0, 0), clientToLocal(w, 0),
+      clientToLocal(0, h), clientToLocal(w, h)
+    ];
+    var xs = pts.map(function (p) { return p.x; });
+    var ys = pts.map(function (p) { return p.y; });
+    return {
+      left: Math.min.apply(null, xs), right: Math.max.apply(null, xs),
+      top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys)
+    };
+  }
+
+  function makeMenuItem(label, selected, onSelect, fontStack, hideCheck) {
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'menu-item';
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', selected ? 'true' : 'false');
+    var text = document.createElement('span');
+    text.textContent = label;
+    if (fontStack) text.style.fontFamily = fontStack;
+    item.appendChild(text);
+    if (selected && !hideCheck) {
+      var check = document.createElement('span');
+      check.className = 'check';
+      check.setAttribute('aria-hidden', 'true');
+      check.textContent = '✓';
+      item.appendChild(check);
+    }
+    item.addEventListener('click', function () {
+      if (Date.now() < suppressMenuClickUntil) return; /* end of a scroll drag */
+      var btn = MENU_BUTTONS[openMenuName];
+      closeMenu();
+      onSelect();
+      if (btn) {
+        try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+      }
+    });
+    return item;
+  }
+
+  function menuHeader(text) {
+    var h = document.createElement('div');
+    h.className = 'menu-header';
+    h.textContent = text;
+    return h;
+  }
+
+  /* Build the panel contents for a menu; returns its preferred width. */
+  function buildMenu(name) {
+    menuPanel.textContent = '';
+    var i, grid;
+    if (name === 'book') {
+      menuPanel.setAttribute('aria-label', 'Choose book');
+      menuPanel.appendChild(menuHeader('Book'));
+      [['Old Testament', 0, OT_COUNT], ['New Testament', OT_COUNT, BOOKS.length]]
+        .forEach(function (group) {
+          var g = document.createElement('div');
+          g.className = 'menu-group';
+          g.textContent = group[0];
+          menuPanel.appendChild(g);
+          for (var j = group[1]; j < group[2]; j++) {
+            (function (book) {
+              menuPanel.appendChild(makeMenuItem(book, book === current.book, function () {
+                setPosition(book, 1, 1);
+                render();
+              }));
+            })(BOOKS[j]);
+          }
+        });
+      return 280;
+    }
+    if (name === 'chapter' || name === 'verse') {
+      var isChapter = name === 'chapter';
+      var count = isChapter
+        ? chapterCount(current.book)
+        : verseCount(current.book, current.chapter);
+      var selected = isChapter ? current.chapter : current.verse;
+      menuPanel.setAttribute('aria-label', isChapter ? 'Choose chapter' : 'Choose verse');
+      menuPanel.appendChild(menuHeader(isChapter
+        ? 'Chapter · ' + current.book
+        : 'Verse · ' + abbrevFor(current.book) + ' ' + current.chapter));
+      grid = document.createElement('div');
+      grid.className = 'menu-grid';
+      for (i = 1; i <= count; i++) {
+        (function (n) {
+          grid.appendChild(makeMenuItem(String(n), n === selected, function () {
+            if (isChapter) setPosition(current.book, n, 1);
+            else setPosition(current.book, current.chapter, n);
+            render();
+          }, null, true));
+        })(i);
+      }
+      menuPanel.appendChild(grid);
+      return 260;
+    }
+    /* font */
+    menuPanel.setAttribute('aria-label', 'Choose reading font');
+    menuPanel.appendChild(menuHeader('Reading font'));
+    FONT_OPTIONS.forEach(function (opt) {
+      menuPanel.appendChild(makeMenuItem(
+        opt.label, opt.value === fontFamilyState, function () {
+          fontFamilyState = opt.value;
+          saveLS('fontFamily', opt.value);
+          applyTypography();
+          updateMenuLabels();
+        }, FONT_STACKS[opt.value]));
+    });
+    return 250;
+  }
+
+  function openMenu(name, focusSelected) {
+    var btn = MENU_BUTTONS[name];
+    var preferredWidth = buildMenu(name);
+    openMenuName = name;
+    menuOpenedAt = Date.now();
+    Object.keys(MENU_BUTTONS).forEach(function (n) {
+      MENU_BUTTONS[n].setAttribute('aria-expanded', n === name ? 'true' : 'false');
+    });
+
+    var vis = visibleLocalRect();
+    var anchor = localRectOf(btn);
+    var margin = 8;
+    var width = Math.min(preferredWidth, (vis.right - vis.left) - margin * 2);
+    menuPanel.style.width = width + 'px';
+
+    var spaceBelow = vis.bottom - anchor.bottom - margin - 6;
+    var spaceAbove = anchor.top - vis.top - margin - 6;
+    var below = spaceBelow >= 200 || spaceBelow >= spaceAbove;
+    var maxH = Math.max(120, Math.min(480, below ? spaceBelow : spaceAbove));
+    menuPanel.style.maxHeight = maxH + 'px';
+    menuPanel.style.left = '0px';
+    menuPanel.style.top = '0px';
+    menuPanel.hidden = false;
+
+    var left = Math.min(
+      Math.max(anchor.left, vis.left + margin),
+      vis.right - margin - width);
+    var top = below
+      ? anchor.bottom + 6
+      : anchor.top - 6 - menuPanel.offsetHeight;
+    menuPanel.style.left = left + 'px';
+    menuPanel.style.top = top + 'px';
+
+    /* Bring the current selection into view, centered where possible. */
+    var sel = menuPanel.querySelector('[aria-selected="true"]');
+    if (sel) {
+      menuPanel.scrollTop = Math.max(0,
+        sel.offsetTop - (menuPanel.clientHeight - sel.offsetHeight) / 2);
+      if (focusSelected) {
+        try { sel.focus({ preventScroll: true }); } catch (e) { sel.focus(); }
+      }
+    } else {
+      menuPanel.scrollTop = 0;
+    }
+  }
+
+  function toggleMenu(name, focusSelected) {
+    if (openMenuName === name) closeMenu();
+    else openMenu(name, focusSelected);
+  }
+
+  Object.keys(MENU_BUTTONS).forEach(function (name) {
+    var btn = MENU_BUTTONS[name];
+    btn.addEventListener('click', function () { toggleMenu(name, false); });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (openMenuName === name) {
+          var sel = menuPanel.querySelector('[aria-selected="true"]') ||
+                    menuPanel.querySelector('.menu-item');
+          if (sel) {
+            try { sel.focus({ preventScroll: true }); } catch (err) { sel.focus(); }
+          }
+        } else {
+          openMenu(name, true);
+        }
+      }
+    });
+  });
+
+  /* Keyboard navigation inside the open menu. */
+  menuPanel.addEventListener('keydown', function (e) {
+    var items = Array.prototype.slice.call(menuPanel.querySelectorAll('.menu-item'));
+    if (!items.length) return;
+    var idx = items.indexOf(document.activeElement);
+    var cols = menuPanel.querySelector('.menu-grid') ? 5 : 1;
+    var next = null;
+    if (e.key === 'ArrowDown') next = idx < 0 ? 0 : Math.min(items.length - 1, idx + cols);
+    else if (e.key === 'ArrowUp') next = idx < 0 ? items.length - 1 : Math.max(0, idx - cols);
+    else if (e.key === 'ArrowRight' && cols > 1) next = Math.min(items.length - 1, idx + 1);
+    else if (e.key === 'ArrowLeft' && cols > 1) next = Math.max(0, idx - 1);
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if (e.key === 'Tab') { closeMenu(); return; }
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+    var target = items[next];
+    try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
+    /* Keep the focused row visible without scrolling the page. */
+    var itemTop = target.offsetTop;
+    var itemBottom = itemTop + target.offsetHeight;
+    if (itemTop < menuPanel.scrollTop + 40) {
+      menuPanel.scrollTop = Math.max(0, itemTop - 44);
+    } else if (itemBottom > menuPanel.scrollTop + menuPanel.clientHeight) {
+      menuPanel.scrollTop = itemBottom - menuPanel.clientHeight;
+    }
+  });
+
+  /* Tap/click outside the panel and its buttons closes the menu.
+     Bubble phase, so a tap starting in the reading area is seen by the
+     swipe code first (which stands down while a menu is open). */
+  document.addEventListener('pointerdown', function (e) {
+    if (!openMenuName) return;
+    if (menuPanel.contains(e.target)) return;
+    var names = Object.keys(MENU_BUTTONS);
+    for (var i = 0; i < names.length; i++) {
+      if (MENU_BUTTONS[names[i]].contains(e.target)) return;
+    }
+    closeMenu();
+  });
+  /* If the toolbar itself scrolls sideways the menu's anchor moves, so
+     close — but ignore the scroll a tap's focus may cause just before
+     the menu opens. Likewise only a width change (real rotation /
+     window resize) closes on resize; iOS collapsing its URL bar
+     changes height alone and must not dismiss an open menu. */
+  topBar.addEventListener('scroll', function () {
+    if (Date.now() - menuOpenedAt > 400) closeMenu();
+  }, { passive: true });
+  var lastWindowWidth = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (Math.abs(window.innerWidth - lastWindowWidth) > 2) closeMenu();
+    lastWindowWidth = window.innerWidth;
+  });
+
+  /* Touch-scrolling the menu by hand, in the page's visual axes — the
+     same reason the verse area scrolls manually: in forced landscape a
+     menu scroll is a screen-horizontal drag, which the browser may
+     claim as its own gesture. A drag scrolls; a tap still selects. */
+  var menuTouch = null;
+  var menuMomentumRaf = null;
+  function stopMenuMomentum() {
+    if (menuMomentumRaf !== null) cancelAnimationFrame(menuMomentumRaf);
+    menuMomentumRaf = null;
+  }
+  menuPanel.addEventListener('touchstart', function (e) {
+    stopMenuMomentum();
+    if (e.touches.length !== 1) { menuTouch = null; return; }
+    var t = e.touches[0];
+    menuTouch = {
+      x: t.clientX, y: t.clientY, id: t.identifier,
+      startScroll: menuPanel.scrollTop, moved: false, samples: []
+    };
+  }, { passive: true });
+  menuPanel.addEventListener('touchmove', function (e) {
+    if (!menuTouch) return;
+    var t = null;
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === menuTouch.id) t = e.changedTouches[i];
+    }
+    if (!t) return;
+    var v = visualDelta(t.clientX - menuTouch.x, t.clientY - menuTouch.y);
+    if (!menuTouch.moved && Math.abs(v.y) < 6) return;
+    menuTouch.moved = true;
+    if (e.cancelable) e.preventDefault(); /* we scroll; browser must not */
+    menuPanel.scrollTop = menuTouch.startScroll - v.y;
+    menuTouch.samples.push({ t: Date.now(), vy: v.y });
+    if (menuTouch.samples.length > 6) menuTouch.samples.shift();
+  }, { passive: false });
+  function menuTouchEnd(cancelled) {
+    if (!menuTouch) return;
+    var mt = menuTouch;
+    menuTouch = null;
+    if (!mt.moved) return;
+    suppressMenuClickUntil = Date.now() + 400;
+    if (cancelled || mt.samples.length < 2) return;
+    if (window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var first = mt.samples[0];
+    var last = mt.samples[mt.samples.length - 1];
+    var dt = last.t - first.t;
+    if (dt <= 0) return;
+    var velocity = (last.vy - first.vy) / dt; /* visual px per ms */
+    if (Math.abs(velocity) < 0.15) return;
+    var prevT = null;
+    var step = function (now) {
+      if (prevT === null) {
+        prevT = now;
+        menuMomentumRaf = requestAnimationFrame(step);
+        return;
+      }
+      var elapsed = now - prevT;
+      prevT = now;
+      menuPanel.scrollTop -= velocity * elapsed;
+      velocity *= Math.exp(-elapsed / 180);
+      menuMomentumRaf = Math.abs(velocity) > 0.02 && openMenuName
+        ? requestAnimationFrame(step) : null;
+    };
+    menuMomentumRaf = requestAnimationFrame(step);
+  }
+  menuPanel.addEventListener('touchend', function () { menuTouchEnd(false); }, { passive: true });
+  menuPanel.addEventListener('touchcancel', function () { menuTouchEnd(true); }, { passive: true });
+
   function isContextVisible() {
     return loadLS('showContext', '1') !== '0';
   }
@@ -704,8 +1195,8 @@
   }
 
   function updateReaderFooter() {
-    var book = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
+    var book = current.book;
+    var c = current.chapter;
     if (!book || !KJV[book] || isNaN(c)) {
       readerFooter.textContent = '';
       return;
@@ -723,9 +1214,9 @@
   }
 
   function render() {
-    var book = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
-    var v = parseInt(verseSelect.value, 10);
+    var book = current.book;
+    var c = current.chapter;
+    var v = current.verse;
     updateReaderFooter();
     if (!book || !KJV[book]) return;
 
@@ -781,14 +1272,6 @@
     ariaLive.textContent = book + ' chapter ' + c + ' verse ' + v + '. ' + text;
   }
 
-  function syncSelectsTo(book, c, v) {
-    bookSelect.value = book;
-    fillChapters(book);
-    chapterSelect.value = String(c);
-    fillVerses(book, c);
-    verseSelect.value = String(v);
-  }
-
   function animatePanel(direction) {
     var cls = direction > 0 ? 'slide-next' : 'slide-prev';
     readerPanel.classList.remove('slide-next', 'slide-prev');
@@ -801,9 +1284,9 @@
   });
 
   function goDelta(delta, wrap) {
-    var book = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
-    var v = parseInt(verseSelect.value, 10);
+    var book = current.book;
+    var c = current.chapter;
+    var v = current.verse;
     var idx = indexOfPos(book, c, v);
     if (idx < 0) return;
     var nextIdx = idx + delta;
@@ -813,7 +1296,7 @@
       return;
     }
     var p = positions[nextIdx];
-    syncSelectsTo(p.book, p.c, p.v);
+    setPosition(p.book, p.c, p.v);
     render();
     animatePanel(delta);
   }
@@ -831,35 +1314,18 @@
     return { book: b, c: c, v: v };
   }
 
-  populateBooks();
   var start = initialPosition();
-  syncSelectsTo(start.book, start.c, start.v);
+  setPosition(start.book, start.c, start.v);
 
-  fontFamilySelect.value = loadLS('fontFamily', 'system');
-  if (!FONT_STACKS[fontFamilySelect.value]) fontFamilySelect.value = 'system';
+  fontFamilyState = loadLS('fontFamily', 'system');
+  if (!FONT_STACKS[fontFamilyState]) fontFamilyState = 'system';
+  updateMenuLabels();
   applyTypography();
   setFontPx(parseInt(loadLS('fontSize', DEFAULT_FONT_PX), 10) || DEFAULT_FONT_PX);
 
   if (readToolbarHiddenPref()) setToolbarHidden(true);
   updateContextToggleButton();
   applyOrientation();
-
-  bookSelect.addEventListener('change', function () {
-    var b = bookSelect.value;
-    fillChapters(b);
-    chapterSelect.value = '1';
-    fillVerses(b, 1);
-    verseSelect.value = '1';
-    render();
-  });
-  chapterSelect.addEventListener('change', function () {
-    var b = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
-    fillVerses(b, c);
-    verseSelect.value = '1';
-    render();
-  });
-  verseSelect.addEventListener('change', render);
 
   prevBtn.addEventListener('click', function () { goDelta(-1, true); });
   nextBtn.addEventListener('click', function () { goDelta(1, true); });
@@ -951,7 +1417,9 @@
   }
 
   function gestureStart(x, y, target) {
-    if (gesture || isControlTarget(target)) return false;
+    /* While a menu is open, a gesture in the reading area only closes
+       it (see the outside-tap handler) — it must not change the verse. */
+    if (gesture || openMenuName || isControlTarget(target)) return false;
     stopScrollMomentum();
     gesture = {
       x: x, y: y, mode: null, fired: false,
@@ -1081,10 +1549,6 @@
     if (t) gestureEnd(t.clientX, t.clientY, true);
   }, { passive: true });
 
-  fontFamilySelect.addEventListener('change', function () {
-    saveLS('fontFamily', fontFamilySelect.value);
-    applyTypography();
-  });
   fontSmaller.addEventListener('click', function () {
     var cur = parseInt(loadLS('fontSize', DEFAULT_FONT_PX), 10) || DEFAULT_FONT_PX;
     setFontPx(cur - 1);
@@ -1106,9 +1570,9 @@
   }
 
   copyVerse.addEventListener('click', function () {
-    var book = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
-    var v = parseInt(verseSelect.value, 10);
+    var book = current.book;
+    var c = current.chapter;
+    var v = current.verse;
     var raw = getVerseText(book, c, v);
     if (raw == null) return;
     var line = abbrevFor(book) + ' ' + c + ':' + v + ' (KJV) — ' + plainVerseText(raw);
@@ -1141,6 +1605,16 @@
   orientToggle.addEventListener('click', cycleOrientation);
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && openMenuName) {
+      e.preventDefault();
+      var btn = MENU_BUTTONS[openMenuName];
+      closeMenu();
+      if (btn) {
+        try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); }
+      }
+      return;
+    }
+    if (openMenuName) return; /* arrows belong to the menu */
     if (isTypingTarget(document.activeElement)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -1157,11 +1631,11 @@
   window.addEventListener('hashchange', function () {
     var p = parseHash();
     if (!p) return;
-    var book = bookSelect.value;
-    var c = parseInt(chapterSelect.value, 10);
-    var v = parseInt(verseSelect.value, 10);
+    var book = current.book;
+    var c = current.chapter;
+    var v = current.verse;
     if (p.book === book && p.c === c && p.v === v) return;
-    syncSelectsTo(p.book, p.c, p.v);
+    setPosition(p.book, p.c, p.v);
     render();
   });
 
